@@ -1,5 +1,5 @@
 context:
-  version: "5.4.13"
+  version: "5.4.14"
   pcre_version: "8.45"
 
 package:
@@ -8,12 +8,10 @@ package:
 
 source:
   - url: https://github.com/VectorCamp/vectorscan/archive/refs/tags/vectorscan/${{ version }}.tar.gz
-    sha256: 11bfcd2dde32d8a08d1a2eebb09294b12a3fa2be140078f8091b751fa1fabd89
+    sha256: 8a035e5a7e769f3793d50645a17042bcd601a2f9835b32c535eae7b1a9b9f0e0
     target_directory: vectorscan
     patches:
       - 0001-do-not-treat-warnings-as-errors-in-release-builds.patch
-      - 0002-do-not-require-rev-in-the-fat-runtime-build-wrapper.patch
-      - 0003-fix-cmake-use-list-APPEND-for-CMAKE_REQUIRED_INCLU.patch
 # chimera requires the pcre sources to be available during the build
   - url: https://sourceforge.net/projects/pcre/files/pcre/${{ pcre_version }}/pcre-${{ pcre_version }}.tar.gz/download
     sha256: 4e6ce03e0336e8b4a3d6c2b70b1c5e18590a5673a98186da90d4f33c23defc09
@@ -32,7 +30,7 @@ build:
     # has to be turned back off there.
     cmake $CMAKE_ARGS -GNinja \
       ${{ "-DFAT_RUNTIME=OFF" if osx else "" }} \
-      -DPCRE_SOURCE=$SRC_DIR/pcre-8.45 $SRC_DIR/vectorscan
+      -DPCRE_SOURCE=$SRC_DIR/pcre-${{ pcre_version }} $SRC_DIR/vectorscan
     cmake --build . -- -j${CPU_COUNT}
     cmake --build . --target install
 
@@ -41,9 +39,11 @@ requirements:
     - ${{ compiler('c') }}
     - ${{ compiler('cxx') }}
     - ${{ stdlib('c') }}
+    # pcre 8.45 is added with add_subdirectory and its cmake_minimum_required
+    # predates the 3.5 floor that CMake 4 enforces
     - cmake <4
     - ninja
-    - pkg-config
+    - pkgconf
     - tar
     - ragel
   host:
